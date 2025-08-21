@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrewPoint - Café POS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'cafe-cream': '#FFF5E6',
+                        'cafe-brown': '#6F4E37',
+                        'cafe-gold': '#D4AF37',
+                        'cafe-mocha': '#8B5A2B',
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-in',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        [data-theme="dark"] {
+            --tw-bg-opacity: 1;
+            background-color: rgb(30 41 59 / var(--tw-bg-opacity));
+            --tw-text-opacity: 1;
+            color: rgb(248 250 252 / var(--tw-text-opacity));
+        }
+        .receipt {
+            background: linear-gradient(to bottom, #FFF5E6 0%, #FFFFFF 100%);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        [data-theme="dark"] .receipt {
+            background: linear-gradient(to bottom, #1E293B 0%, #0F172A 100%);
+        }
+        .menu-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+        }
+        .add-to-cart:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-cafe-cream min-h-screen transition-colors duration-300">
+    <div class="container mx-auto p-4 max-w-7xl">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-8 p-4 bg-white rounded-xl shadow-md dark:bg-slate-800">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-coffee text-3xl text-cafe-brown dark:text-cafe-gold"></i>
+                <h1 class="text-2xl font-bold text-cafe-brown dark:text-cafe-gold">BrewPoint POS</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="text-sm bg-cafe-brown text-white px-3 py-1 rounded-full dark:bg-cafe-gold">
+                    Order #<span id="orderNumber">1024</span>
+                </div>
+                <button id="themeToggle" class="p-2 rounded-full bg-gray-100 dark:bg-slate-700">
+                    <i class="fas fa-moon dark:hidden"></i>
+                    <i class="fas fa-sun hidden dark:block text-yellow-300"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Menu Section -->
+            <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-md dark:bg-slate-800">
+                <div class="flex space-x-2 mb-6 overflow-x-auto pb-2">
+                    <button class="category-btn px-4 py-2 bg-cafe-brown text-white rounded-full whitespace-nowrap dark:bg-cafe-gold" data-category="all">All Items</button>
+                    <button class="category-btn px-4 py-2 bg-gray-100 rounded-full whitespace-nowrap dark:bg-slate-700" data-category="coffee">Coffee</button>
+                    <button class="category-btn px-4 py-2 bg-gray-100 rounded-full whitespace-nowrap dark:bg-slate-700" data-category="tea">Tea</button>
+                    <button class="category-btn px-4 py-2 bg-gray-100 rounded-full whitespace-nowrap dark:bg-slate-700" data-category="breakfast">Breakfast</button>
+                    <button class="category-btn px-4 py-2 bg-gray-100 rounded-full whitespace-nowrap dark:bg-slate-700" data-category="lunch">Lunch</button>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="menuGrid">
+                    <!-- Menu items will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Order Section -->
+            <div class="bg-white p-6 rounded-xl shadow-md dark:bg-slate-800">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1 dark:text-gray-300">Customer Name</label>
+                    <input type="text" id="customerName" class="w-full p-2 border rounded-lg dark:bg-slate-700 dark:border-slate-600">
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1 dark:text-gray-300">Order Type</label>
+                    <select id="orderType" class="w-full p-2 border rounded-lg dark:bg-slate-700 dark:border-slate-600">
+                        <option>Dine In</option>
+                        <option>Takeaway</option>
+                        <option>Delivery</option>
+                    </select>
+                </div>
+
+                <div class="border-t pt-4">
+                    <h3 class="font-bold mb-3 dark:text-gray-300">Order Summary</h3>
+                    <div class="space-y-3 mb-4 max-h-96 overflow-y-auto" id="orderItems">
+                        <p class="text-center text-gray-500 py-8">No items added yet</p>
+                    </div>
+
+                    <div class="space-y-2 border-t pt-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600 dark:text-gray-400">Subtotal:</span>
+                            <span id="subtotal" class="font-medium">$0.00</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600 dark:text-gray-400">Tax (8%):</span>
+                            <span id="tax" class="font-medium">$0.00</span>
+                        </div>
+                        <div class="flex justify-between text-red-500">
+                            <span>Discount:</span>
+                            <span id="discount">-$0.00</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-lg mt-2">
+                            <span>Total:</span>
+                            <span id="total">$0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 space-y-3">
+                        <button id="checkoutBtn" class="w-full py-3 bg-cafe-brown text-white rounded-lg font-bold hover:bg-cafe-mocha transition-all dark:bg-cafe-gold dark:hover:bg-amber-600">
+                            <i class="fas fa-credit-card mr-2"></i> Process Payment
+                        </button>
+                        <button id="printBtn" class="w-full py-2 border border-cafe-brown text-cafe-brown rounded-lg hover:bg-gray-50 transition-all dark:border-cafe-gold dark:text-cafe-gold dark:hover:bg-slate-700">
+                            <i class="fas fa-print mr-2"></i> Print Receipt
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="receiptModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="receipt bg-white p-6 rounded-lg w-full max-w-md animate-fade-in dark:bg-slate-800">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-cafe-brown dark:text-cafe-gold">BrewPoint Café</h2>
+                <button id="closeModal" class="text-gray-500 hover:text-gray-700 dark:text-gray-400">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="text-center mb-2 text-sm text-gray-500 dark:text-gray-400">
+                <p>123 Coffee Street, Cafetown</p>
+                <p>Order #<span id="receiptOrderNumber">1024</span> • <span id="receiptDate">May 15, 2023 10:30 AM</span></p>
+            </div>
+            <div class="border-t border-b py-3 my-3" id="receiptItems">
+                <!-- Receipt items will appear here -->
+            </div>
+            <div class="text-right space-y-1">
+                <p>Subtotal: <span id="receiptSubtotal">$0.00</span></p>
+                <p>Tax: <span id="receiptTax">$0.00</span></p>
+                <p class="font-bold">Total: <span id="receiptTotal">$0.00</span></p>
+            </div>
+            <div class="mt-6 text-center text-xs text-gray-500 dark:text-gray-400">
+                <p>Thank you for visiting!</p>
+                <p class="mt-1">www.brewpointcafe.com</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ====== MENU DATA ====== //
+        const menuItems = [
+            {
+                id: 1,
+                name: "Espresso",
+                category: "coffee",
+                price: 2.80,
+                image: "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5",
+                description: "Single shot of premium espresso"
+            },
+            {
+                id: 2,
+                name: "Cappuccino",
+                category: "coffee",
+                price: 3.75,
+                image: "https://images.unsplash.com/photo-1534778101976-62847782c213",
+                description: "Espresso with steamed milk foam"
+            },
+            {
+                id: 3,
+                name: "Avocado Toast",
+                category: "breakfast",
+                price: 8.50,
+                image: "https://images.unsplash.com/photo-1551504734-5ee1c4a1479b",
+                description: "Sourdough with smashed avocado"
+            },
+            {
+                id: 4,
+                name: "Blueberry Pancakes",
+                category: "breakfast",
+                price: 9.25,
+                image: "https://images.unsplash.com/photo-1528207776546-365bb710ee93",
+                description: "Fluffy pancakes with fresh blueberries"
+            },
+            {
+                id: 5,
+                name: "Chai Latte",
+                category: "tea",
+                price: 4.25,
+                image: "https://images.unsplash.com/photo-1600334129128-685c5582fd35",
+                description: "Spiced tea with steamed milk"
+            }
+        ];
+
+        // ====== APP STATE ====== //
+        let currentOrder = {
+            items: [],
+            customer: "",
+            orderType: "Dine In",
+            subtotal: 0,
+            tax: 0,
+            discount: 0,
+            total: 0
+        };
+
+        // ====== DOM ELEMENTS ====== //
+        const menuGrid = document.getElementById('menuGrid');
+        const orderItems = document.getElementById('orderItems');
+        const customerName = document.getElementById('customerName');
+        const orderType = document.getElementById('orderType');
+        const subtotalEl = document.getElementById('subtotal');
+        const taxEl = document.getElementById('tax');
+        const discountEl = document.getElementById('discount');
+        const totalEl = document.getElementById('total');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        const printBtn = document.getElementById('printBtn');
+        const themeToggle = document.getElementById('themeToggle');
+        const receiptModal = document.getElementById('receiptModal');
+        const closeModal = document.getElementById('closeModal');
+        const receiptItems = document.getElementById('receiptItems');
+        const receiptSubtotal = document.getElementById('receiptSubtotal');
+        const receiptTax = document.getElementById('receiptTax');
+        const receiptTotal = document.getElementById('receiptTotal');
+        const receiptOrderNumber = document.getElementById('receiptOrderNumber');
+        const receiptDate = document.getElementById('receiptDate');
+        const categoryBtns = document.querySelectorAll('.category-btn');
+
+        // ====== INITIALIZE APP ====== //
+        function init() {
+            renderMenu();
+            setupEventListeners();
+            generateOrderNumber();
+            updateDateTime();
+        }
+
+        // ====== RENDER MENU ITEMS ====== //
+        function renderMenu(category = 'all') {
+            menuGrid.innerHTML = '';
+            
+            const filteredItems = category === 'all' 
+                ? menuItems 
+                : menuItems.filter(item => item.category === category);
+            
+            if (filteredItems.length === 0) {
+                menuGrid.innerHTML = '<p class="col-span-3 text-center py-8 text-gray-500">No items in this category</p>';
+                return;
+            }
+            
+            filteredItems.forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'menu-item bg-white rounded-lg overflow-hidden shadow-md transition-all duration-300 hover:shadow-lg dark:bg-slate-700';
+                itemEl.innerHTML = `
+                    <div class="h-40 bg-cover bg-center" style="background-image: url('${item.image}')"></div>
+                    <div class="p-4">
+                        <h3 class="font-bold dark:text-gray-300">${item.name}</h3>
+                        <p class="text-sm text-gray-600 mb-2 dark:text-gray-400">${item.description}</p>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-cafe-brown dark:text-cafe-gold">$${item.price.toFixed(2)}</span>
+                            <button class="add-to-cart px-3 py-1 bg-cafe-brown text-white rounded-full text-sm hover:bg-cafe-mocha transition-all dark:bg-cafe-gold dark:hover:bg-amber-600" 
+                                    data-id="${item.id}">
+                                <i class="fas fa-plus mr-1"></i> Add
+                            </button>
+                        </div>
+                    </div>
+                `;
+                menuGrid.appendChild(itemEl);
+            });
+            
+            // Add event listeners to all add buttons
+            document.querySelectorAll('.add-to-cart').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const itemId = parseInt(e.target.closest('button').dataset.id);
+                    addToOrder(itemId);
+                    
+                    // Animation feedback
+                    const cartIcon = e.target.closest('button');
+                    cartIcon.innerHTML = '<i class="fas fa-check mr-1"></i> Added';
+                    cartIcon.classList.add('bg-green-500', 'hover:bg-green-600');
+                    setTimeout(() => {
+                        cartIcon.innerHTML = '<i class="fas fa-plus mr-1"></i> Add';
+                        cartIcon.classList.remove('bg-green-500', 'hover:bg-green-600');
+                    }, 1000);
+                });
+            });
+        }
+
+        // ====== ORDER MANAGEMENT ====== //
+        function addToOrder(itemId) {
+            const item = menuItems.find(i => i.id === itemId);
+            const existingItem = currentOrder.items.find(i => i.id === itemId);
+            
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                currentOrder.items.push({
+                    ...item,
+                    quantity: 1
+                });
+            }
+            
+            updateOrderDisplay();
+            calculateTotals();
+        }
+
+        function updateOrderDisplay() {
+            if (currentOrder.items.length === 0) {
+                orderItems.innerHTML = '<p class="text-center text-gray-500 py-8">No items added yet</p>';
+                return;
+            }
+            
+            orderItems.innerHTML = currentOrder.items.map(item => `
+                <div class="order-item flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-700 animate-slide-up">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 bg-cover bg-center rounded-md mr-3" style="background-image: url('${item.image}')"></div>
+                        <div>
+                            <p class="font-medium dark:text-gray-300">${item.name}</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">$${item.price.toFixed(2)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center">
+                        <button class="quantity-btn w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center dark:bg-slate-700" data-id="${item.id}" data-action="decrease">
+                            <i class="fas fa-minus text-xs"></i>
+                        </button>
+                        <span class="mx-2 w-6 text-center">${item.quantity}</span>
+                        <button class="quantity-btn w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center dark:bg-slate-700" data-id="${item.id}" data-action="increase">
+                            <i class="fas fa-plus text-xs"></i>
+                        </button>
+                        <button class="ml-4 text-red-500" data-id="${item.id}" data-action="remove">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Add event listeners to quantity buttons
+            document.querySelectorAll('.quantity-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const itemId = parseInt(e.target.closest('button').dataset.id);
+                    const action = e.target.closest('button').dataset.action;
+                    updateQuantity(itemId, action);
+                });
+            });
+            
+            document.querySelectorAll('[data-action="remove"]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const itemId = parseInt(e.target.closest('button').dataset.id);
+                    removeItem(itemId);
+                });
+            });
+        }
+
+        function updateQuantity(itemId, action) {
+            const item = currentOrder.items.find(i => i.id === itemId);
+            
+            if (action === 'increase') {
+                item.quantity += 1;
+            } else if (action === 'decrease') {
+                if (item.quantity > 1) {
+                    item.quantity -= 1;
+                } else {
+                    removeItem(itemId);
+                    return;
+                }
+            }
+            
+            updateOrderDisplay();
+            calculateTotals();
+        }
+
+        function removeItem(itemId) {
+            currentOrder.items = currentOrder.items.filter(i => i.id !== itemId);
+            updateOrderDisplay();
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            currentOrder.subtotal = currentOrder.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            currentOrder.tax = currentOrder.subtotal * 0.08;
+            currentOrder.total = currentOrder.subtotal + currentOrder.tax;
+            
+            subtotalEl.textContent = `$${currentOrder.subtotal.toFixed(2)}`;
+            taxEl.textContent = `$${currentOrder.tax.toFixed(2)}`;
+            totalEl.textContent = `$${currentOrder.total.toFixed(2)}`;
+        }
+
+        // ====== RECEIPT GENERATION ====== //
+        function generateReceipt() {
+            currentOrder.customer = customerName.value;
+            currentOrder.orderType = orderType.value;
+            
+            receiptOrderNumber.textContent = document.getElementById('orderNumber').textContent;
+            receiptDate.textContent = new Date().toLocaleString();
+            
+            receiptItems.innerHTML = currentOrder.items.map(item => `
+                <div class="flex justify-between py-1">
+                    <div>
+                        <span>${item.quantity}x</span>
+                        <span class="ml-2">${item.name}</span>
+                    </div>
+                    <span>$${(item.price * item.quantity).toFixed(2)}</span>
+                </div>
+            `).join('');
+            
+            receiptSubtotal.textContent = `$${currentOrder.subtotal.toFixed(2)}`;
+            receiptTax.textContent = `$${currentOrder.tax.toFixed(2)}`;
+            receiptTotal.textContent = `$${currentOrder.total.toFixed(2)}`;
+            
+            receiptModal.classList.remove('hidden');
+        }
+
+        function printReceipt() {
+            generateReceipt();
+            setTimeout(() => {
+                const printContent = document.querySelector('.receipt').innerHTML;
+                const originalContent = document.body.innerHTML;
+                
+                document.body.innerHTML = printContent;
+                window.print();
+                document.body.innerHTML = originalContent;
+                
+                // Reinitialize event listeners
+                setupEventListeners();
+            }, 100);
+        }
+
+        // ====== UTILITY FUNCTIONS ====== //
+        function generateOrderNumber() {
+            document.getElementById('orderNumber').textContent = Math.floor(1000 + Math.random() * 9000);
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('receiptDate').textContent = now.toLocaleString();
+        }
+
+        // ====== EVENT LISTENERS ====== //
+        function setupEventListeners() {
+            // Theme toggle
+            themeToggle.addEventListener('click', () => {
+                document.documentElement.setAttribute(
+                    'data-theme',
+                    document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'
+                );
+            });
+            
+            // Category filter
+            categoryBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    categoryBtns.forEach(b => b.classList.remove('bg-cafe-brown', 'text-white', 'dark:bg-cafe-gold'));
+                    btn.classList.add('bg-cafe-brown', 'text-white', 'dark:bg-cafe-gold');
+                    renderMenu(btn.dataset.category);
+                });
+            });
+            
+            // Checkout button
+            checkoutBtn.addEventListener('click', generateReceipt);
+            
+            // Print button
+            printBtn.addEventListener('click', printReceipt);
+            
+            // Close modal
+            closeModal.addEventListener('click', () => {
+                receiptModal.classList.add('hidden');
+            });
+        }
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
